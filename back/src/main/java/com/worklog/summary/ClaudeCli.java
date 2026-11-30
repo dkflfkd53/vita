@@ -68,8 +68,13 @@ public class ClaudeCli {
      */
     public String askWithTools(String prompt, String model, List<String> allowedTools) throws IOException {
         List<String> command = new ArrayList<>(launcher(resolveBin("claude", props.claudeBin())));
-        command.addAll(List.of("-p", "--model", model, "--no-session-persistence", "--output-format", "json", "--tools", "",
-                "--allowedTools", String.join(",", allowedTools)));
+        // «--tools ""» 로 내장 도구를 다 끄면 지연 로딩되는 커넥터 도구(ToolSearch 로 불러옴)까지 안 보인다 —
+        // 내장 도구는 위험한 것만 막고, ToolSearch 와 지정한 도구만 허용한다(그 밖은 -p 라 물어볼 수 없어 거절됨)
+        List<String> allowed = new ArrayList<>(allowedTools);
+        allowed.add("ToolSearch");
+        command.addAll(List.of("-p", "--model", model, "--no-session-persistence", "--output-format", "json",
+                "--allowedTools", String.join(",", allowed),
+                "--disallowedTools", "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task,Agent,Read,Glob,Grep"));
         String out = run(command, prompt, "claude");
         JsonNode result = MAPPER.readTree(out);
         if (result.path("is_error").asBoolean(false)) {
