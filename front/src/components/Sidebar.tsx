@@ -155,7 +155,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <div className="row">
           <ThemeSwitch />
           <button
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm backup-btn"
             onClick={() => backup.mutate()}
             disabled={backup.isPending}
             title={
@@ -166,12 +166,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                   : '아직 백업 없음 — 누르면 지금 백업'
             }
           >
-            <Icon name={backup.isError ? 'x' : 'download'} size={13} />
-            {backup.isPending
-              ? '백업 중'
-              : lastBackup
-                ? `백업 ${fmtRelative(lastBackup.at)}${lastBackup.mirrored ? ' ☁' : ''}`
-                : '백업 없음'}
+            <Icon name={backup.isError ? 'x' : lastBackup?.mirrored ? 'cloud' : 'download'} size={13} />
+            <span className="backup-text">
+              {backup.isPending ? '백업 중' : lastBackup ? `백업 ${fmtRelative(lastBackup.at)}` : '백업 없음'}
+            </span>
           </button>
         </div>
         <div className="row">

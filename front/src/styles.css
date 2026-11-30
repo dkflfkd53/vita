@@ -1569,3 +1569,7 @@ a.deploy-ev:hover { color: var(--text); }
 .seg.meeting-seg { background: color-mix(in srgb, var(--c-purple, #8b5cf6) 14%, transparent); color: var(--text); text-decoration: none; }
 .seg.meeting-seg .seg-h { font-variant-numeric: tabular-nums; margin-right: 4px; }
 .cal-meet { background: color-mix(in srgb, var(--c-purple, #8b5cf6) 14%, transparent); }
+
+/* 사이드바 아래 백업 버튼 — 테마 전환 옆에서 끝에 딱 붙지 않게, 좁으면 글자를 줄인다 */
+.side-footer .row .backup-btn { min-width: 0; padding: 0 8px; gap: 5px; flex-shrink: 1; }
+.side-footer .row .backup-btn .backup-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
