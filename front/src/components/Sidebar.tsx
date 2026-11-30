@@ -173,14 +173,14 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           </button>
         </div>
         <div className="row">
-          <span>마지막 수집 {data?.lastCollectedAt ? fmtRelative(data.lastCollectedAt) : '-'}</span>
+          <span title="Claude Code·Codex 세션 기록을 마지막으로 읽어 온 때">세션 갱신 {data?.lastCollectedAt ? fmtRelative(data.lastCollectedAt) : '-'}</span>
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => collect.mutate()}
             disabled={collect.isPending}
-            title="세션 기록을 지금 다시 읽는다 (평소엔 10분마다 자동)"
+            title="Claude Code·Codex 세션 기록을 지금 다시 읽어 와요 (평소엔 10분마다 자동)"
           >
-            <Icon name="refresh" size={13} /> {collect.isPending ? '수집 중' : '지금 수집'}
+            <Icon name="refresh" size={13} /> {collect.isPending ? '세션 읽는 중' : '세션 새로고침'}
           </button>
         </div>
       </div>
