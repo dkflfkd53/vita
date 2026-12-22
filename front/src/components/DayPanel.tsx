@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { useDay, useLastJob, useRunningJob, useStartJob } from '../api/hooks'
+import { useDay, useLastJob, useRunningJob, useStartJob, useTaskCategory } from '../api/hooks'
 import { api } from '../api/client'
 import type { DaySession, DayTask } from '../api/types'
 import { fmtDayLong, fmtDuration, fmtShort, fmtTime, fmtUsd, itemColor, today } from '../lib/format'
@@ -117,7 +117,8 @@ export function DayPanel({ day, onClose }: { day: string; onClose: () => void })
 }
 
 function TaskBlock({ task }: { task: DayTask }) {
-  const color = itemColor(task.project, task.color)
+  const categoryOf = useTaskCategory()
+  const color = itemColor(categoryOf(task.taskKey, task.project), task.color)
   const summaries = task.sessions.map((s) => s.summary).filter(Boolean) as string[]
   return (
     <div className="task-block">

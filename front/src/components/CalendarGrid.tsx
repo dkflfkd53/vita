@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { useTaskCategory } from '../api/hooks'
 import { useNavigate, Link } from 'react-router-dom'
 import type { CalendarDay, DeployEvent, TimedItem } from '../api/types'
 import { hiddenPerDay, layoutWeek, type Segment } from '../lib/calendarLayout'
@@ -39,7 +40,8 @@ export function monthWeeks(anchor: Date): string[][] {
 
 function SegmentBar({ seg, row, compact }: { seg: Segment; row: number; compact?: boolean }) {
   const navigate = useNavigate()
-  const color = itemColor(seg.project, seg.color)
+  const categoryOf = useTaskCategory()
+  const color = itemColor(categoryOf(seg.taskKey, seg.project), seg.color)
   const span = seg.end - seg.start + 1
   const tip = [
     seg.title,

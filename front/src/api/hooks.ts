@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { setCategoryColors } from '../lib/format'
@@ -101,4 +101,14 @@ export function useSettings() {
     },
     staleTime: 60_000,
   })
+}
+
+/** 세션 묶음의 색 기준 카테고리 — 사이드바·업무 보드처럼 연결된 할 일의 카테고리, 연결이 없거나 반복 업무면 폴더 규칙 카테고리 */
+export function useTaskCategory() {
+  const { data } = useQuery({ queryKey: ['task-work'], queryFn: () => api.taskWork(), refetchInterval: 60_000 })
+  const byTask = useMemo(
+    () => new Map((data ?? []).filter((w) => !w.routine && w.itemId && w.itemCategory).map((w) => [w.taskKey, w.itemCategory as string])),
+    [data],
+  )
+  return useCallback((taskKey: string, project: string | null) => byTask.get(taskKey) ?? project, [byTask])
 }
