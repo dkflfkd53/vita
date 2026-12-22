@@ -41,7 +41,8 @@ public class TranscriptCollector {
         }
         List<Path> files;
         try (Stream<Path> dirs = Files.list(projects)) {
-            files = dirs.filter(Files::isDirectory)
+            // 바로가기(심볼릭 링크) 폴더는 건너뛴다 — 폴더를 옮기고 옛 이름에 링크를 남겨도 같은 기록을 두 번 읽지 않게
+            files = dirs.filter(d -> Files.isDirectory(d) && !Files.isSymbolicLink(d))
                     .flatMap(TranscriptCollector::jsonlFiles)
                     .toList();
         }
