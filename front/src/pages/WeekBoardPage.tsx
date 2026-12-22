@@ -422,7 +422,7 @@ function TodoItem({
               </div>
               <div className="t-prop">
                 <span>시간</span>
-                <TimeRangeInput startAt={item.startAt} endAt={item.endAt} show={item.category === '회의'} onSave={save} />
+                <TimeRangeInput startAt={item.startAt} endAt={item.endAt} show={!!item.category?.includes('회의')} onSave={save} />
               </div>
             </div>
           </div>

@@ -57,7 +57,7 @@ export function WorkItemPage() {
         </div>
         <span className="prop-k">시간</span>
         <div>
-          <TimeRangeInput startAt={item.startAt} endAt={item.endAt} show={item.category === '회의'} onSave={save} />
+          <TimeRangeInput startAt={item.startAt} endAt={item.endAt} show={!!item.category?.includes('회의')} onSave={save} />
         </div>
         <span className="prop-k">계획된 주</span>
         <div className="week-chips">
