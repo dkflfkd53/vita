@@ -291,6 +291,20 @@ function sectionsOf(items: WorkItem[], subtypes: string[]): [string | null, Work
   return out
 }
 
+/**
+ * 진행·보류·예정 중인 할 일이 없는 분류는 머리 줄을 하나씩 두지 않고 «진행 중 없음: A · B» 한 줄로 접는다(완료 묶음 바로 앞).
+ * 접힌 줄은 분류 이름 IDLE 로 넘긴다
+ */
+const IDLE = '__idle__'
+function withIdleLine(sections: [string | null, WorkItem[]][]): [string | null, WorkItem[]][] {
+  const idle = sections.filter(([s, l]) => s && s !== DONE_GROUP && l.length === 0).map(([s]) => s!)
+  const rest = sections.filter(([s, l]) => !(s && s !== DONE_GROUP && l.length === 0))
+  if (idle.length === 0) return rest
+  const line: [string, WorkItem[]] = [IDLE + idle.join(' · '), []]
+  const at = rest.findIndex(([s]) => s === DONE_GROUP)
+  return at < 0 ? [...rest, line] : [...rest.slice(0, at), line, ...rest.slice(at)]
+}
+
 function TodoGroups({ board, openId, setOpenId }: { board: Board; openId: number | null; setOpenId: (id: number | null) => void }) {
   const { data: settings } = useSettings()
   const subtypesOf = (category: string | null) => settings?.categories.find((c) => c.name === category)?.subtypes ?? []
@@ -321,16 +335,22 @@ function TodoGroups({ board, openId, setOpenId }: { board: Board; openId: number
               )}
             </h3>
             <div className="t-list">
-              {sectionsOf(items, subtypesOf(category)).map(
+              {withIdleLine(sectionsOf(items, subtypesOf(category)))
+                .map(
                 ([subtype, list]) => (
                   <Fragment key={subtype ?? ''}>
-                    {subtype && (
+                    {subtype?.startsWith(IDLE) && (
+                      <div className="t-subhead unsorted t-idle" title="진행·보류·예정 중인 할 일이 없는 분류">
+                        진행 중 없음
+                        <span className="count">{subtype.slice(IDLE.length)}</span>
+                      </div>
+                    )}
+                    {subtype && !subtype.startsWith(IDLE) && (
                       <div className={`t-subhead${subtype === UNSORTED || subtype === DONE_GROUP ? ' unsorted' : ''}`}>
                         {subtype}
                         <span className="count">
                           {list.length}
                           {list.some((i) => i.activeSec > 0) && ` · ${fmtShort(list.reduce((t, i) => t + i.activeSec, 0))}`}
-                          {list.length === 0 && ' · 진행 중 없음'}
                         </span>
                       </div>
                     )}

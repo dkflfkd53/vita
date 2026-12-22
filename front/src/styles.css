@@ -1573,3 +1573,7 @@ a.deploy-ev:hover { color: var(--text); }
 /* 사이드바 아래 백업 버튼 — 테마 전환 옆에서 끝에 딱 붙지 않게, 좁으면 글자를 줄인다 */
 .side-footer .row .backup-btn { min-width: 0; padding: 0 8px; gap: 5px; flex-shrink: 1; }
 .side-footer .row .backup-btn .backup-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 진행 중인 할 일이 없는 분류를 한 줄로 */
+.t-subhead.t-idle { opacity: .75; }
+.t-subhead.t-idle .count { white-space: normal; }
