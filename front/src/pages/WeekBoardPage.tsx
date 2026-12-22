@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useBoard, useRunningJob, useSettings, useStartJob, useUpdateItem, useWorkMutation } from '../api/hooks'
@@ -10,7 +10,7 @@ import { UsageButton } from '../components/UsageBreakdown'
 import { CategorySelect, DueDateInput, MemoEditor, PRIORITY, PrioritySelect, STATUS, StatusIcon, SubtypeSelect, TextCell, TimeRangeInput, dDay, timeRangeText } from '../components/workFields'
 import { MonthOverview } from '../components/MonthOverview'
 import { WorkTextDialog } from '../components/WorkTextDialog'
-import { addDays, fmtShort, fmtUsd, monthKey, monthWeek, parseYmd, tint, weekKey, weekLabel, weekday, ymd } from '../lib/format'
+import { addDays, fmtShort, fmtUsd, monthKey, monthWeek, parseYmd, projectColor, tint, weekKey, weekLabel, weekday, ymd } from '../lib/format'
 
 // 디자인 참고: 줄 밀도·상태 아이콘·우선순위 막대는 Linear, 보조 줄(세션·메모 미리보기)과 클릭하면 펼쳐지는 카드는 Things 3
 
@@ -331,7 +331,7 @@ function TodoGroups({ board, openId, setOpenId }: { board: Board; openId: number
             return next
           })
         return (
-          <section key={category} className={`todo-group${folded ? ' folded' : ''}`}>
+          <section key={category} className={`todo-group${folded ? ' folded' : ''}`} style={{ '--cat': projectColor(category) } as CSSProperties}>
             <h3
               className={`todo-heading${idle ? ' foldable' : ''}`}
               onClick={idle ? toggle : undefined}

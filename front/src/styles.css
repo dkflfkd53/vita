@@ -730,10 +730,10 @@ details > summary::-webkit-details-marker { display: none; }
 .t-list { border-top: 1px solid var(--border-muted); }
 .t-list > :last-child { border-bottom: 0; }
 /* 묶음 머리말 — 오렌지 개수 배지 + 작은 진행 막대 */
-.cat-badge { font-size: 12.5px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0 7px; line-height: 18px; font-variant-numeric: tabular-nums; }
-.todo-page .todo-group > .todo-heading::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.cat-badge { font-size: 12.5px; font-weight: 600; color: var(--cat, var(--accent)); background: color-mix(in srgb, var(--cat, var(--accent)) 13%, transparent); border-radius: 999px; padding: 0 7px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.todo-page .todo-group > .todo-heading::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, var(--accent)); flex: none; }
 .cat-mini { width: 48px; height: 3px; border-radius: 2px; background: var(--border-muted); overflow: hidden; }
-.cat-mini span { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+.cat-mini span { display: block; height: 100%; background: var(--cat, var(--accent)); border-radius: 2px; }
 
 .t-item { border-bottom: 1px solid var(--border-muted); cursor: pointer; }
 .t-item:hover { background: var(--row-hover); }
@@ -1566,9 +1566,9 @@ a.deploy-ev:hover { color: var(--text); }
 /* 할 일 시간(회의 등) */
 .time-range { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .time-range input { font: inherit; font-size: 13px; padding: 2px 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
-.seg.meeting-seg { background: color-mix(in srgb, var(--c-purple, #8b5cf6) 14%, transparent); color: var(--text); text-decoration: none; }
+.seg.meeting-seg { background: color-mix(in srgb, var(--cat, var(--c-purple)) 14%, transparent); color: var(--text); text-decoration: none; }
 .seg.meeting-seg .seg-h { font-variant-numeric: tabular-nums; margin-right: 4px; }
-.cal-meet { background: color-mix(in srgb, var(--c-purple, #8b5cf6) 14%, transparent); }
+.cal-meet { background: color-mix(in srgb, var(--cat, var(--c-purple)) 14%, transparent); }
 
 /* 사이드바 아래 백업 버튼 — 테마 전환 옆에서 끝에 딱 붙지 않게, 좁으면 글자를 줄인다 */
 .side-footer .row .backup-btn { min-width: 0; padding: 0 8px; gap: 5px; flex-shrink: 1; }

@@ -1,10 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useNavigate, Link } from 'react-router-dom'
 import type { CalendarDay, DeployEvent, TimedItem } from '../api/types'
 import { hiddenPerDay, layoutWeek, type Segment } from '../lib/calendarLayout'
-import { addDays, fmtDuration, fmtShort, fmtUsd, itemColor, parseYmd, weekKey, ymd } from '../lib/format'
+import { addDays, fmtDuration, fmtShort, fmtUsd, itemColor, parseYmd, projectColor, weekKey, ymd } from '../lib/format'
 import { Icon } from './Icon'
 
 // 캘린더 칸·막대(세션 화면)
@@ -184,6 +184,7 @@ function MeetingBar({ item }: { item: TimedItem }) {
   return (
     <Link
       className="seg meeting-seg"
+      style={{ '--cat': projectColor(item.category) } as CSSProperties}
       to={`/work/${item.id}`}
       onClick={(ev) => ev.stopPropagation()}
       title={`${item.title}\n${hm(item.startAt)}${item.endAt ? `~${hm(item.endAt)}` : ''}${item.category ? ` · ${item.category}` : ''}`}
@@ -276,7 +277,7 @@ function MonthWeek({
             {(() => {
               const meets = (timed.data ?? []).filter((t) => t.day === day)
               return meets.length > 0 ? (
-                <span className="cal-deploy cal-meet" title={meets.map((t) => `${t.startAt.slice(11, 16)} ${t.title}`).join('\n')}>
+                <span className="cal-deploy cal-meet" style={{ '--cat': projectColor(meets[0].category) } as CSSProperties} title={meets.map((t) => `${t.startAt.slice(11, 16)} ${t.title}`).join('\n')}>
                   회의 {meets.length}
                 </span>
               ) : null
