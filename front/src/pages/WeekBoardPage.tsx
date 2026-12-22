@@ -308,6 +308,7 @@ function withIdleLine(sections: [string | null, WorkItem[]][]): [string | null, 
 function TodoGroups({ board, openId, setOpenId }: { board: Board; openId: number | null; setOpenId: (id: number | null) => void }) {
   const { data: settings } = useSettings()
   const subtypesOf = (category: string | null) => settings?.categories.find((c) => c.name === category)?.subtypes ?? []
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const groups = new Map<string, WorkItem[]>()
   for (const c of board.categories) groups.set(c, [])
   for (const item of board.items) {
@@ -319,10 +320,26 @@ function TodoGroups({ board, openId, setOpenId }: { board: Board; openId: number
     <>
       {[...groups.entries()].map(([category, items]) => {
         const done = items.filter((i) => i.status === 'DONE').length
+        // 진행·보류·예정 중인 할 일이 없으면 접는다 — 머리와 «새 할 일»만, 머리를 누르면 완료 목록이 펼쳐짐
+        const idle = items.every((i) => i.status === 'DONE')
+        const folded = idle && !expanded.has(category)
+        const toggle = () =>
+          setExpanded((prev) => {
+            const next = new Set(prev)
+            if (next.has(category)) next.delete(category)
+            else next.add(category)
+            return next
+          })
         return (
-          <section key={category} className="todo-group">
-            <h3 className="todo-heading">
+          <section key={category} className={`todo-group${folded ? ' folded' : ''}`}>
+            <h3
+              className={`todo-heading${idle ? ' foldable' : ''}`}
+              onClick={idle ? toggle : undefined}
+              title={idle ? (folded ? '진행 중인 할 일 없음 — 눌러서 완료 목록 보기' : '눌러서 접기') : undefined}
+            >
+              {idle && <span className={`fold-chev${folded ? '' : ' open'}`}><Icon name="chevron" size={13} /></span>}
               {category}
+              {idle && <span className="subtle fold-note">진행 중 없음</span>}
               {items.length > 0 && (
                 <>
                   <span className="cat-badge" title={`완료 ${done} / ${items.length}`}>
@@ -335,7 +352,7 @@ function TodoGroups({ board, openId, setOpenId }: { board: Board; openId: number
               )}
             </h3>
             <div className="t-list">
-              {withIdleLine(sectionsOf(items, subtypesOf(category)))
+              {!folded && withIdleLine(sectionsOf(items, subtypesOf(category)))
                 .map(
                 ([subtype, list]) => (
                   <Fragment key={subtype ?? ''}>
