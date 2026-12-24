@@ -235,8 +235,8 @@ public class WorkTextService {
                 }
             }
         }
-        // 이슈는 사람이 적는 칸 — 비워 둔다
-        return sb.toString().stripTrailing() + "\n\n[이슈]\n o \n";
+        // 이슈는 사람이 있을 때만 직접 적는다 — 빈 칸은 넣지 않는다
+        return sb.toString().stripTrailing() + "\n";
     }
 
     /** 괄호 안에 넣을 날짜 — 완료면 «11/27 완료», 아니면 «12/4 마감», 마감이 없으면 «마감 미정» */
