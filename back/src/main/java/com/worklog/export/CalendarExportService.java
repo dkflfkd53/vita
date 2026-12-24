@@ -75,6 +75,8 @@ public class CalendarExportService {
      * 시간 지정 일정으로. 5분 미만 덩어리는 뺀다. 배포는 실제 시각에 짧은 일정
      */
     /** 시간대별 일정 하나 — uid 는 덩어리 시작 시각으로 고정(같은 덩어리가 길어져도 같은 일정) */
+    public static final String ITEM_UID = "vita-item-";
+
     public record TimedEvent(String uid, long from, long to, String summary, String description, String url) {
     }
 
@@ -158,19 +160,7 @@ public class CalendarExportService {
             }
         });
         // 시간을 넣은 할 일(회의 등) — 세션이 없어도 그 시각 그대로
-        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-        jdbc.sql("""
-                SELECT id, title, category, start_at, end_at, memo FROM work_item
-                WHERE start_at IS NOT NULL AND end_at IS NOT NULL AND substr(start_at, 1, 10) BETWEEN ? AND ?
-                """).params(from.toString(), to.toString()).query((rs, i) -> {
-            long s0 = java.time.LocalDateTime.parse(rs.getString(4)).atZone(zone).toInstant().toEpochMilli();
-            long e0 = java.time.LocalDateTime.parse(rs.getString(5)).atZone(zone).toInstant().toEpochMilli();
-            String memo = rs.getString(6);
-            String desc = (rs.getString(3) == null ? "" : rs.getString(3) + "\n")
-                    + (memo == null || memo.isBlank() ? "" : memo.strip() + "\n")
-                    + "\nVita에서 보기: " + APP + "/work/" + rs.getLong(1);
-            return new TimedEvent("vita-item-" + rs.getLong(1) + "@vita", s0, e0, rs.getString(2), desc, APP + "/work/" + rs.getLong(1));
-        }).list().forEach(result::add);
+        result.addAll(itemEvents(from, to));
         for (Event e : deploy.events(from.toString(), to.toString())) {
             Long end = ms(e.finishedAt());
             if (end == null) {
@@ -184,6 +174,23 @@ public class CalendarExportService {
                             + (e.webUrl() == null ? "" : "\nGitLab: " + e.webUrl()), e.webUrl()));
         }
         return result;
+    }
+
+    /** 시간을 넣은 할 일(회의 등) — from 이후, to 가 null 이면 앞으로 잡힌 것까지 전부 */
+    public List<TimedEvent> itemEvents(LocalDate from, LocalDate to) {
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        return jdbc.sql("""
+                SELECT id, title, category, start_at, end_at, memo FROM work_item
+                WHERE start_at IS NOT NULL AND end_at IS NOT NULL AND substr(start_at, 1, 10) BETWEEN ? AND ?
+                """).params(from.toString(), to == null ? "9999-12-31" : to.toString()).query((rs, i) -> {
+            long s0 = java.time.LocalDateTime.parse(rs.getString(4)).atZone(zone).toInstant().toEpochMilli();
+            long e0 = java.time.LocalDateTime.parse(rs.getString(5)).atZone(zone).toInstant().toEpochMilli();
+            String memo = rs.getString(6);
+            String desc = (rs.getString(3) == null ? "" : rs.getString(3) + "\n")
+                    + (memo == null || memo.isBlank() ? "" : memo.strip() + "\n")
+                    + "\nVita에서 보기: " + APP + "/work/" + rs.getLong(1);
+            return new TimedEvent(ITEM_UID + rs.getLong(1) + "@vita", s0, e0, rs.getString(2), desc, APP + "/work/" + rs.getLong(1));
+        }).list();
     }
 
     /** 구간들을 시작순으로 이어 붙이고, 15분 넘게 비면 끊는다. 5분 미만은 뺀다 */

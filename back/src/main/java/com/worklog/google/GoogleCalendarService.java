@@ -7,7 +7,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -36,7 +35,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * 구글 API 를 직접 부르지 않고 Claude Code 의 구글 캘린더 연결(claude.ai 커넥터)을 claude -p 로 쓴다.
  * 회사 Workspace 처럼 Google Cloud 프로젝트를 만들 수 없는 계정에서도 된다.
- * 끝난 지 1시간 지난 덩어리만 올린다(아직 늘어날 수 있는 덩어리는 기다림). 올린 일정은 uid → 구글 id 로 기억해
+ * 끝난 지 1시간 지난 덩어리만 올린다(아직 늘어날 수 있는 덩어리는 기다림). 회의처럼 시간을 넣은 할 일은
+ * 잡힌 일정이라 넣는 즉시(5분 안에) 올리고, 시작일 이후면 지난 것도 앞으로 것도 올린다. 올린 일정은 uid → 구글 id 로 기억해
  * 내용이 바뀌면 고치고, 합쳐져 사라지면 지운다.
  * .ics 로 직접 가져온 일정은 구글 id 가 «_» + uid 의 base32hex 라서 «가져옴 표시»로 같은 일정을 이어서 관리한다.
  */
@@ -51,6 +51,7 @@ public class GoogleCalendarService {
     private static final long SETTLE_MS = 60 * 60_000L;
     private static final int WINDOW_DAYS = 3;
     private static final int MAX_OPS = 30;
+    private static final String ITEM = CalendarExportService.ITEM_UID;
 
     private final JdbcClient jdbc;
     private final CalendarExportService export;
@@ -60,6 +61,7 @@ public class GoogleCalendarService {
     private volatile String lastResult;
     private volatile String lastError;
     private volatile boolean running;
+    private volatile String lastItemSig;
 
     public GoogleCalendarService(JdbcClient jdbc, CalendarExportService export, WorklogProperties props, ClaudeCli claude) {
         this.jdbc = jdbc;
@@ -130,6 +132,22 @@ public class GoogleCalendarService {
         }
     }
 
+    /** 회의를 넣거나 고치면 1시간을 기다리지 않게 5분마다 회의만 본다 — 같은 작업이 계속 실패하면 다시 부르지 않는다 */
+    @Scheduled(initialDelay = 120_000, fixedDelay = 300_000)
+    public void scheduledItems() {
+        Config c = config();
+        if (!c.enabled() || running) {
+            return;
+        }
+        List<Op> ops = planItems(c);
+        String sig = ops.stream().map(o -> o.op() + o.uid() + (o.event() == null ? "" : hash(o.event()))).sorted().collect(Collectors.joining(","));
+        if (ops.isEmpty() || sig.equals(lastItemSig)) {
+            return;
+        }
+        lastItemSig = sig;
+        sync();
+    }
+
     public synchronized String sync() {
         running = true;
         try {
@@ -157,24 +175,38 @@ public class GoogleCalendarService {
         return lastError == null ? lastResult : "실패: " + lastError;
     }
 
-    /** 최근 3일(시작일 이후)에서 끝난 지 1시간 지난 덩어리만 — 새것은 추가, 내용 바뀐 것은 수정, 사라진 것은 삭제 */
+    /** 일한 덩어리·배포와 회의를 합친 작업 목록 */
     List<Op> plan(Config c, long now) {
-        ZoneId zone = props.zone();
-        LocalDate today = LocalDate.now(zone);
-        LocalDate from = today.minusDays(WINDOW_DAYS);
+        List<Op> ops = new ArrayList<>(planBlocks(c, now));
+        ops.addAll(planItems(c));
+        return ops;
+    }
+
+    /** 최근 3일(시작일 이후)에서 끝난 지 1시간 지난 덩어리·배포만 — 새것은 추가, 내용 바뀐 것은 수정, 사라진 것은 삭제 */
+    List<Op> planBlocks(Config c, long now) {
+        LocalDate from = LocalDate.now(props.zone()).minusDays(WINDOW_DAYS);
         if (c.startDate() != null && LocalDate.parse(c.startDate()).isAfter(from)) {
             from = LocalDate.parse(c.startDate());
         }
-        long fromMs = from.atStartOfDay(zone).toInstant().toEpochMilli();
-        List<TimedEvent> events = export.timedEvents(from, today);
+        List<TimedEvent> events = export.timedEvents(from, LocalDate.now(props.zone())).stream()
+                .filter(e -> !e.uid().startsWith(ITEM)).toList();
+        return diff(events, "start_ms >= ? AND uid NOT LIKE '" + ITEM + "%'", startMs(from), now - SETTLE_MS);
+    }
+
+    /** 회의 등 시간을 넣은 할 일 — 잡힌 일정이라 끝나길 기다리지 않고, 시작일 이후 지난 것·앞으로 것 전부 */
+    List<Op> planItems(Config c) {
+        LocalDate from = c.startDate() == null ? LocalDate.now(props.zone()).minusDays(WINDOW_DAYS) : LocalDate.parse(c.startDate());
+        return diff(export.itemEvents(from, null), "start_ms >= ? AND uid LIKE '" + ITEM + "%'", startMs(from), Long.MAX_VALUE);
+    }
+
+    private List<Op> diff(List<TimedEvent> events, String where, long fromMs, long settledMs) {
         Map<String, String[]> known = new HashMap<>();
-        jdbc.sql("SELECT uid, event_id, hash FROM google_cal_event WHERE start_ms >= ?").param(fromMs)
+        jdbc.sql("SELECT uid, event_id, hash FROM google_cal_event WHERE " + where).param(fromMs)
                 .query((rs, i) -> known.put(rs.getString(1), new String[]{rs.getString(2), rs.getString(3)})).list();
         List<Op> ops = new ArrayList<>();
-        Set<String> current = events.stream().map(TimedEvent::uid).collect(Collectors.toSet());
         for (TimedEvent e : events) {
-            if (e.to() > now - SETTLE_MS) {
-                continue;
+            if (e.to() > settledMs) {
+                continue;  // 아직 늘어날 수 있는 덩어리 — 지우지도 올리지도 않고 기다린다
             }
             String[] k = known.get(e.uid());
             if (k == null) {
@@ -183,12 +215,17 @@ public class GoogleCalendarService {
                 ops.add(new Op("update", e.uid(), k[0], e));
             }
         }
+        Set<String> current = events.stream().map(TimedEvent::uid).collect(Collectors.toSet());
         known.forEach((uid, k) -> {
             if (!current.contains(uid)) {
                 ops.add(new Op("delete", uid, k[0], null));
             }
         });
         return ops;
+    }
+
+    private long startMs(LocalDate d) {
+        return d.atStartOfDay(props.zone()).toInstant().toEpochMilli();
     }
 
     /** claude -p 에 작업 목록을 주고, 구글 캘린더 도구로 처리한 결과(uid → 구글 id)를 받아 기록한다 */
